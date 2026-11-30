@@ -298,6 +298,7 @@ class _LoginPageState extends State<LoginPage> {
             borderSide: const BorderSide(color: Colors.lightBlueAccent),
           ),
         ),
-      );
+      ),
+    );
   }
 }
