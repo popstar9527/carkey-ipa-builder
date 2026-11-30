@@ -20,12 +20,28 @@ jobs:
       - name: pub get
         run: flutter pub get
       - name: build ios
-        run: flutter build ios --release --no-codesign
+        run: |
+          sed -i '' -E 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' ios/Runner.xcodeproj/project.pbxproj || true
+          flutter build ios --release --no-codesign || (
+            echo "--- fallback xcodebuild ---"
+            flutter build ios --release --config-only --no-codesign || true
+            ( cd ios && pod install ) || true
+            xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/ios_dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          )
       - name: package ipa
         run: |
+          set -e
+          APP=""
+          for c in build/ios/iphoneos/Runner.app build/ios_dd/Build/Products/Release-iphoneos/Runner.app; do
+            if [ -d "$c" ]; then APP="$c"; fi
+          done
+          echo "using app bundle: $APP"
+          test -d "$APP"
+          rm -rf build/Payload build/carkey-unsigned.ipa
           mkdir -p build/Payload
-          cp -R build/ios/iphoneos/Runner.app build/Payload/
+          cp -R "$APP" build/Payload/
           cd build && zip -qry carkey-unsigned.ipa Payload
+          ls -lh carkey-unsigned.ipa
       - name: upload artifact
         uses: actions/upload-artifact@v4
         with:
