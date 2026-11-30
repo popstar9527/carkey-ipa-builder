@@ -15,7 +15,7 @@ jobs:
       - name: setup flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          flutter-version: 3.35.7
           cache: true
       - name: pub get
         run: flutter pub get
